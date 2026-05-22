@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visual Cryptography Scheme (VCS) Suite</title>
+    <!-- Google Fonts for Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Modern Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon"></div>
+                <div class="logo-text">
+                    <h1>VCS Studio</h1>
+                    <p>Naor-Shamir 2-out-of-2 Visual Secret Sharing</p>
+                </div>
+            </div>
+            <nav class="tab-navigation">
+                <button class="nav-btn active" data-tab="encrypt-tab">Encrypt Secret</button>
+                <button class="nav-btn" data-tab="decrypt-tab">Decrypt Overlay</button>
+                <button class="nav-btn" data-tab="how-it-works-tab">How It Works</button>
+            </nav>
+        </header>
+
+        <!-- Main Application Pages -->
+        <main class="app-content">
+            
+            <!-- 1. ENCRYPT TAB -->
+            <section id="encrypt-tab" class="tab-panel active">
+                <div class="grid-layout">
+                    <!-- Control Panel (Left Column) -->
+                    <div class="panel card">
+                        <div class="card-header">
+                            <h2>1. Upload Plaintext</h2>
+                            <p>Upload any secret image (text, logos, icons, diagrams)</p>
+                        </div>
+                        <div class="card-body">
+                            <div class="dropzone" id="encrypt-dropzone">
+                                <input type="file" id="encrypt-file-input" accept="image/*" style="display: none;">
+                                <div class="dropzone-prompt">
+                                    <div class="upload-icon"></div>
+                                    <p class="primary-text">Drag & drop your secret image here</p>
+                                    <p class="secondary-text">or <span class="browse-link">browse files</span></p>
+                                </div>
+                                <div class="preview-container" style="display: none;">
+                                    <img id="secret-preview" src="" alt="Secret Preview">
+                                    <button class="remove-btn" id="remove-secret-btn">&times;</button>
+                                </div>
+                            </div>
+                            
+                            <div class="action-section">
+                                <div class="form-group" style="margin-bottom: 12px;">
+                                    <label for="cipher-select" style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px;">Cipher Engine</label>
+                                    <select id="cipher-select" class="select-control">
+                                        <option value="vcs" selected>1) Black/White -> Naor-Shamir 2-out-of-2</option>
+                                        <option value="xor">2) RGB (XOR One-Time Pad)</option>
+                                    </select>
+                                </div>
+                                <button class="btn btn-primary btn-block" id="btn-encrypt" disabled>
+                                    <span class="btn-text">Encrypt Secret Image</span>
+                                    <span class="spinner" style="display: none;"></span>
+                                </button>
+                                <p class="status-message" id="encrypt-status">Awaiting secret image upload...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Output Shares & Statistics (Right Column) -->
+                    <div class="panel card">
+                        <div class="card-header">
+                            <h2>2. Generated Cipher Shares</h2>
+                            <p>Share 1 (Key) and Share 2 (Noise) appear below</p>
+                        </div>
+                        <div class="card-body">
+                            <div class="shares-display-grid">
+                                <div class="share-box">
+                                    <h3>Share 1 (Encrypted Key)</h3>
+                                    <div class="share-img-wrapper">
+                                        <div class="placeholder-text" id="share1-placeholder">Awaiting Encryption...</div>
+                                        <img id="share1-preview" src="" alt="Share 1 Preview" style="display: none;">
+                                    </div>
+                                </div>
+                                <div class="share-box">
+                                    <h3>Share 2 (Encrypted Noise)</h3>
+                                    <div class="share-img-wrapper">
+                                        <div class="placeholder-text" id="share2-placeholder">Awaiting Encryption...</div>
+                                        <img id="share2-preview" src="" alt="Share 2 Preview" style="display: none;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="metrics-panel">
+                                <h3>Cipher Metrics</h3>
+                                <div class="metrics-grid">
+                                    <div class="metric-item">
+                                        <span class="metric-label">Original Size:</span>
+                                        <span class="metric-value" id="metric-orig-size">N/A</span>
+                                    </div>
+                                    <div class="metric-item">
+                                        <span class="metric-label">Share Size (2x):</span>
+                                        <span class="metric-value" id="metric-share-size">N/A</span>
+                                    </div>
+                                    <div class="metric-item">
+                                        <span class="metric-label">Share 1 Density:</span>
+                                        <span class="metric-value" id="metric-s1-ratio">N/A</span>
+                                    </div>
+                                    <div class="metric-item">
+                                        <span class="metric-label">Share 2 Density:</span>
+                                        <span class="metric-value" id="metric-s2-ratio">N/A</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="export-actions">
+                                <button class="btn btn-success" id="btn-save-shares" disabled>Save Encrypted Shares</button>
+                                <button class="btn btn-secondary" id="btn-open-folder" disabled>Open Run Folder</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. DECRYPT TAB -->
+            <section id="decrypt-tab" class="tab-panel">
+                <div class="decrypt-grid-layout">
+                    <!-- Upload Column -->
+                    <div class="panel card decrypt-col-left">
+                        <div class="card-header">
+                            <h2>1. Load Share Images</h2>
+                            <p>Upload both generated PNG shares to perform visual overlay</p>
+                        </div>
+                        <div class="card-body upload-shares-container">
+                            <div class="dropzone-small" id="s1-dropzone">
+                                <input type="file" id="s1-file-input" accept="image/png" style="display: none;">
+                                <div class="dropzone-prompt">
+                                    <p class="primary-text">Upload Share 1 (Key)</p>
+                                    <p class="secondary-text">Click or drag here</p>
+                                </div>
+                                <div class="preview-container-small" style="display: none;">
+                                    <img id="s1-preview" src="" alt="Share 1 Preview">
+                                    <button class="remove-btn-small" id="remove-s1-btn">&times;</button>
+                                </div>
+                            </div>
+
+                            <div class="dropzone-small" id="s2-dropzone">
+                                <input type="file" id="s2-file-input" accept="image/png" style="display: none;">
+                                <div class="dropzone-prompt">
+                                    <p class="primary-text">Upload Share 2 (Noise)</p>
+                                    <p class="secondary-text">Click or drag here</p>
+                                </div>
+                                <div class="preview-container-small" style="display: none;">
+                                    <img id="s2-preview" src="" alt="Share 2 Preview">
+                                    <button class="remove-btn-small" id="remove-s2-btn">&times;</button>
+                                </div>
+                            </div>
+
+                            <div class="action-section">
+                                <div class="form-group" style="margin-bottom: 12px;">
+                                    <label for="decrypt-cipher-select" style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.5px;">Decrypt Engine</label>
+                                    <select id="decrypt-cipher-select" class="select-control">
+                                        <option value="vcs" selected>1) Black/White -> Naor-Shamir 2-out-of-2</option>
+                                        <option value="xor">2) RGB (XOR One-Time Pad)</option>
+                                    </select>
+                                </div>
+                                <div class="checkbox-group" id="chk-enhance-wrapper">
+                                    <input type="checkbox" id="chk-enhance" checked>
+                                    <label for="chk-enhance">Enhance Contrast (Clean Background)</label>
+                                </div>
+                                <button class="btn btn-danger btn-block" id="btn-decrypt" disabled>
+                                    <span class="btn-text">Decrypt by Overlaying</span>
+                                </button>
+                                <p class="status-message" id="decrypt-status">Awaiting Share 1 & Share 2 uploads...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Digital Reconstructed Result (Right Column) -->
+                    <div class="panel card decrypt-col-right">
+                        <div class="card-header">
+                            <h2>2. Reconstructed Secret</h2>
+                            <p>Direct pixel-wise overlay results (clean binary)</p>
+                        </div>
+                        <div class="card-body reconstructed-container">
+                            <div class="reconstructed-preview-wrapper">
+                                <div class="placeholder-text" id="reconstructed-placeholder">Awaiting Decryption...</div>
+                                <img id="reconstructed-preview" src="" alt="Decrypted Secret" style="display: none;">
+                            </div>
+                            
+                            <div class="export-actions-dec">
+                                <a href="" id="btn-download-secret" class="btn btn-primary" download="decrypted_secret.png" style="display: none; text-align: center; text-decoration: none;">Download Secret</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. HOW IT WORKS TAB -->
+            <section id="how-it-works-tab" class="tab-panel">
+                <div class="educational-layout">
+                    
+                    <div class="edu-card card">
+                        <div class="edu-header">
+                            <h2>1. What is Visual Cryptography Scheme (VCS)?</h2>
+                        </div>
+                        <div class="edu-body">
+                            <p>Visual Cryptography is a secret-sharing cipher introduced in 1994 by <strong>Moni Naor</strong> and <strong>Adi Shamir</strong>. A visual cryptography scheme allows visual information (like text or images) to be encrypted into shares, such that the decryption process can be performed solely by the human visual system, without the aid of any mathematical computations or electronic devices.</p>
+                            <p>In a standard 2-out-of-2 scheme, the secret image is split into two noise-like shares. Individually, each share looks like pure random static and leaks 0% information about the original image. However, when both shares are overlaid physically (using transparent films) or digitally (using a pixel-wise logic), the secret image instantly becomes legible to the eye.</p>
+                        </div>
+                    </div>
+
+                    <div class="edu-card card">
+                        <div class="edu-header">
+                            <h2>2. Algorithm & Pixel Expansion Logic</h2>
+                        </div>
+                        <div class="edu-body">
+                            <p>To guarantee perfect secrecy, every single pixel of the secret image is expanded into a 2x2 subpixel block in both Share 1 and Share 2. The subpixel patterns are chosen dynamically. Each block contains exactly two black subpixels and two white subpixels. Since every block is 50% black, individual shares contain no contrast and are visually indistinguishable from random noise.</p>
+                            
+                            <!-- Pixel Expansion Table -->
+                            <div class="table-responsive">
+                                <table class="expansion-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Secret Pixel</th>
+                                            <th>Share 1 sub-grid</th>
+                                            <th>Share 2 sub-grid</th>
+                                            <th>Overlay Result</th>
+                                            <th>Visual Contrast</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr class="row-black">
+                                            <td class="cell-label black-text">BLACK (0)</td>
+                                            <td class="cell-pattern">
+                                                <div class="mono-block">
+                                                    [ ■  □ ]<br>[ □  ■ ]
+                                                </div>
+                                                <span class="pattern-desc">Diagonal</span>
+                                            </td>
+                                            <td class="cell-pattern">
+                                                <div class="mono-block">
+                                                    [ □  ■ ]<br>[ ■  □ ]
+                                                </div>
+                                                <span class="pattern-desc">Anti-Diagonal</span>
+                                            </td>
+                                            <td class="cell-pattern">
+                                                <div class="mono-block font-bold">
+                                                    [ ■  ■ ]<br>[ ■  ■ ]
+                                                </div>
+                                                <span class="pattern-desc highlight">Opaque (100% Black)</span>
+                                            </td>
+                                            <td>Reveals Black (Secret)</td>
+                                        </tr>
+                                        <tr class="row-white">
+                                            <td class="cell-label white-text">WHITE (255)</td>
+                                            <td class="cell-pattern">
+                                                <div class="mono-block">
+                                                    [ ■  □ ]<br>[ □  ■ ]
+                                                </div>
+                                                <span class="pattern-desc">Diagonal</span>
+                                            </td>
+                                            <td class="cell-pattern">
+                                                <div class="mono-block">
+                                                    [ ■  □ ]<br>[ □  ■ ]
+                                                </div>
+                                                <span class="pattern-desc">Diagonal</span>
+                                            </td>
+                                            <td class="cell-pattern">
+                                                <div class="mono-block font-bold">
+                                                    [ ■  □ ]<br>[ □  ■ ]
+                                                </div>
+                                                <span class="pattern-desc">Gray (50% Black)</span>
+                                            </td>
+                                            <td>Reveals Gray (Background)</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="edu-card card">
+                        <div class="edu-header">
+                            <h2>3. Security Properties</h2>
+                        </div>
+                        <div class="edu-body">
+                            <ul class="edu-list">
+                                <li>
+                                    <strong>Information-Theoretic Security</strong>
+                                    <p>Also known as perfect secrecy. Because each sub-grid pattern is selected at random, and both white and black pixels produce sub-grids with exactly 50% black density, a single share contains zero mathematical leakage of the secret image. Even with infinite computational power, the secret cannot be broken from a single share.</p>
+                                </li>
+                                <li>
+                                    <strong>Computational-Free Decryption</strong>
+                                    <p>Decryption is done by the human eye by physically overlaying the two transparency shares. No computer, decryption key, or arithmetic algorithm is needed to reconstruct the secret.</p>
+                                </li>
+                                <li>
+                                    <strong>No Key Exchange Vulnerability</strong>
+                                    <p>Instead of exchanging a mathematical key over a network (which can be intercepted), Share 1 acts as a physical key and is distributed separately. The data remains secure as long as the shares are kept separate.</p>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="edu-card card">
+                        <div class="edu-header">
+                            <h2>4. Real-World Applications</h2>
+                        </div>
+                        <div class="edu-body">
+                            <ul class="edu-list">
+                                <li>
+                                    <strong>Government & Military</strong>
+                                    <p>Splitting highly sensitive passwords or launch credentials across different high-ranking officials. Releasing the secret requires all designated parties to physically overlay their shares.</p>
+                                </li>
+                                <li>
+                                    <strong>Banking Security</strong>
+                                    <p>Splitting printed transaction authorization codes. One share is held by the bank and the other by the account holder. The authorization is only readable when overlaid, preventing unauthorized individual tampering.</p>
+                                </li>
+                                <li>
+                                    <strong>Secure Physical Authentication</strong>
+                                    <p>Visual One-Time Passwords (VOTPs). Login is done by overlapping a screen-rendered share with a physical transparent sheet held by the user.</p>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="edu-card card">
+                        <div class="edu-header">
+                            <h2>5. Core Algorithm (Vectorized Python Source)</h2>
+                        </div>
+                        <div class="edu-body">
+                            <p class="text-muted">Below is the production-ready vectorized NumPy logic running inside this application. By using NumPy slicing (<code>[::2, ::2]</code>), we eliminate slow Python pixel loops entirely.</p>
+                            
+                            <div class="code-block-wrapper">
+                                <pre><code class="language-python"># Vectorized 2-out-of-2 Visual Cryptography Scheme using NumPy
+
+import numpy as np
+from PIL import Image
+
+def vcs_encrypt(pil_img: Image.Image) -> tuple[Image.Image, Image.Image, dict]:
+    # 1. Convert to grayscale & size
+    img_gray = pil_img.convert('L')
+    w, h = img_gray.size
+    
+    # 2. Thresholding: 0 = Black, 255 = White
+    arr = np.array(img_gray)
+    is_black = (arr < 128)
+    
+    # 3. Generate random bits for subpixel pattern selection
+    rand_bit = np.random.randint(0, 2, size=(h, w), dtype=np.uint8)
+    
+    # 4. Initialize share arrays (size 2H x 2W)
+    s1 = np.zeros((2 * h, 2 * w), dtype=np.uint8)
+    s2 = np.zeros((2 * h, 2 * w), dtype=np.uint8)
+    
+    # Map subpixels for Share 1 (diagonal/anti-diagonal based on rand_bit)
+    s1_top_left = rand_bit * 255
+    s1[0::2, 0::2] = s1_top_left       # Top-Left
+    s1[1::2, 1::2] = s1_top_left       # Bottom-Right
+    s1[0::2, 1::2] = 255 - s1_top_left # Top-Right
+    s1[1::2, 0::2] = 255 - s1_top_left # Bottom-Left
+    
+    # Map subpixels for Share 2 (opposite if Black, identical if White)
+    s2_top_left = np.where(is_black, 255 - s1_top_left, s1_top_left)
+    s2[0::2, 0::2] = s2_top_left
+    s2[1::2, 1::2] = s2_top_left
+    s2[0::2, 1::2] = 255 - s2_top_left
+    s2[1::2, 0::2] = 255 - s2_top_left
+    
+    # Convert arrays back to PIL images
+    share1_img = Image.fromarray(s1, mode='L')
+    share2_img = Image.fromarray(s2, mode='L')
+    
+    # Compute statistics
+    s1_black_pixels = np.sum(s1 == 0)
+    s2_black_pixels = np.sum(s2 == 0)
+    
+    stats = {
+        'orig_width': w,
+        'orig_height': h,
+        'share_width': 2 * w,
+        'share_height': 2 * h,
+        's1_black_ratio': (s1_black_pixels / s1.size) * 100.0,
+        's2_black_ratio': (s2_black_pixels / s2.size) * 100.0,
+    }
+    
+    return share1_img, share2_img, stats</code></pre>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </main>
+    </div>
+    
+    <script src="/static/app.js"></script>
+</body>
+</html>

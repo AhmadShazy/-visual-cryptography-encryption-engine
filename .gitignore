@@ -1,0 +1,21 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE configurations
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# Local app data / system files
+.DS_Store
+Thumbs.db
+.gemini/
+
+# Project generated artifacts (Encrypted runs)
+Encrypted Images/
